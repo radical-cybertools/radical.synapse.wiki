@@ -1,4 +1,3 @@
-
 Synapse - SYNthetic APplicationS Emulator 
 =========================================
 
@@ -14,8 +13,9 @@ etc.
 
 Initial parameters are obtained by profiling applications
 (`synapse.utils.profile_function`).  Synapse runs are also profiled again, to
-verify correct emulation -- see [figure 1][experiments/synapse_mandelbrot_boskop.png]
+verify correct emulation -- see Figure 1!
 
+[Figure 1](https://github.com/saga-project/synapse/raw/master/experiments/synapse_mandelbrot_boskop.png)
 Figure 1: Mandelbrot as master-worker implementation -- measure TTC on a single
 worker instance with varying problem size (sub-image size), and compare to
 a synapse emulation of the same worker.  The synapse data include times for the
