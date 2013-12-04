@@ -104,13 +104,11 @@ Uses linux command line tools (not always available):
 
       * timing is problematic, needs constant watching, as it disappears with
         the process
-      * works ok if code van be instrumented (`synapse.utils.get_io_usage`)
+      * works ok if code can be instrumented (`synapse.utils.get_io_usage`)
 
   *   complete profile command:
 
       `sh -c '/usr/bin/time -v /usr/bin/perf stat /usr/bin/time -f %e python mandelbrot.py'`
-
-  *   For applications under our control (mandelbrot.py), we also use some 
 
   *   For self_profiling, we use `getrusage(2)`, which is embedded into the
       synapse atoms.
