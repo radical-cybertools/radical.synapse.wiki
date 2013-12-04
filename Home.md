@@ -20,7 +20,7 @@ worker instance with varying problem size (sub-image size), and compare to
 a synapse emulation of the same worker.  The synapse data include times for the
 individually contributing load types (disk, mem, cpu).  For small problem sizes,
 noise in the load generation, startup overhead and self-profiling overhead are
-clearly visible -- for larger problems that quickly *constant* overhead is
+clearly visible -- for larger problems that *constant* overhead becomes
 negligible (>10 seconds ttc).
 
 Profiling
