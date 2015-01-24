@@ -1,18 +1,17 @@
-Synapse - SYNthetic APplicationS Emulator 
-=========================================
+Synapse - **SYN**thetic **AP**plication**S** **E**mulator 
+=========================================================
 
-**Goal:** emulate an applications runtime behavior as realistically as possible
+**Goal:** emulate an application's runtime behavior as realistically as possible
 
   * emulate the application's execution structure (components and relations)
   * consume same amount of resources (CPU, Mem, Disk, Network)
 
-At the same time, a Synapse instance is also parameterizable, so as to vary its
-structure and resource consumption -- without needing to tweak an application
-code.  Parameterization can be static, dynamic, according to some distribution,
-etc.
+Once a Synapse instance is configured to emulate a specific application instance, it remains parametrizable, so that experiments can be performed under various, fine-tuned application loads, without needing to tweak actual application code.  
+
+Synapse parametrization can be static, dynamic, according to some distribution (tbi[*]), etc.
 
 Initial parameters are obtained by profiling applications
-(`synapse.utils.profile_function`).  Synapse runs are also profiled again, to
+(`synapse.utils.profile_function`).  Synapse emulation runs are also profiled themselves, to
 verify correct emulation -- see [Figure 1](https://github.com/saga-project/synapse/raw/master/experiments/synapse_mandelbrot_boskop.png).
 
 **Figure 1:** Mandelbrot as master-worker implementation -- measure TTC on a single
@@ -20,14 +19,15 @@ worker instance with varying problem size (sub-image size), and compare to
 a synapse emulation of the same worker.  The synapse data include times for the
 individually contributing load types (disk, mem, cpu).  For small problem sizes,
 noise in the load generation, startup overhead and self-profiling overhead are
-clearly visible -- for larger problems that *constant* overhead becomes
-negligible (>10 seconds ttc).
+clearly visible -- for larger problem sizes (>10 seconds ttc) that *constant* overhead becomes
+negligible.
 
 Profiling
 ---------
 
-Uses linux command line tools (not always available):
+Synapse uses linux command line tools for profiling -- some of which need kernel support, so this is not generally portable to arbitrary machines.  But the resulting parameters are *machine independent*, and thus apply to application emulation on different machines than the one the profile was taken on.
 
+The profiling mechanism often differs for code which can be instrumented (or at least wrapped), and for code which has to be taken as-is, and be watched while executing.  Instrumentation is often more detailed, exact and portable -- but ultimately both methods should provide comparable results. 
 
   *   `/usr/bin/time -v` for max memory consumption: 
 
@@ -47,7 +47,7 @@ Uses linux command line tools (not always available):
         distribution over time, looks like one chunk.
       * wallclocktime includes profiling time, better to measure wallclock
         separately
-      * alternative if code can be instrumented (`synapse.utils.get_mem_usage`), 
+      * on instrumentable code, use `synapse.utils.get_mem_usage`, 
         which evaluates `/proc/[pid]/status`.
 
 
@@ -80,12 +80,14 @@ Uses linux command line tools (not always available):
              1.941766011 seconds time elapsed
       ```
 
-      * 8 instructions ~~ 1 FLOP (architecture dependent)
-      * CPU efficiency not yet evaluated, will be added soon-ish
-      * it is difficult to emulate exact CPU consumption structure 
-        (branching, cache misses, idle cycles) -- using assembler 
-        instead of C helps a little...
       * `perf` is quick (only reads kernel counters)
+      * 8 instructions ~~ 1 FLOP (architecture dependent)
+      * CPU efficiency is also estimated, based on the idle cycle 
+        counters, but that estimate is very dependent on the system 
+        load -- profiling should happen on an otherwise idle system.
+      * emulation of the exact CPU consumption structure is difficult 
+        (branching, cache misses, idle cycles) -- we use assembler 
+        instead of C, to have a little more  control...
 
 
   *   `cat /proc/[pid]/io` for disk I/O counters:
@@ -104,11 +106,13 @@ Uses linux command line tools (not always available):
 
       * timing is problematic, needs constant watching, as it disappears with
         the process
-      * works ok if code can be instrumented (`synapse.utils.get_io_usage`)
+      * timing is less critical if code can be instrumented (`synapse.utils.get_io_usage`)
+
 
   *   complete profile command:
 
       `sh -c '/usr/bin/time -v /usr/bin/perf stat /usr/bin/time -f %e python mandelbrot.py'`
+
 
   *   For self_profiling, we use `getrusage(2)`, which is embedded into the
       synapse atoms.
@@ -117,7 +121,7 @@ Uses linux command line tools (not always available):
 Emulation:
 ----------
 
-The synapse incarnation of the above would be:
+The synapse emulator incarnation looks like this:
 
 ```
 import synapse.atoms
@@ -167,11 +171,11 @@ Atom Implementation
   * atom cores as small snippets of C and Assembler code
 
     Python code has significant overhead, and is hard to predict what
-    operation result in how many instructions.  Controlling memory consumption
+    operation results in how many instructions.  Controlling memory consumption
     is even more difficult -- thus the decision for C/ASM
 
-  * code is ANSI-C, and compiled on the fly -- tiny overhead on first 
-    invocation:
+  * code is ANSI-C, and is compiled on the fly -- that results in a tiny
+    overhead on first invocation for each atom type:
     ```
     $ /usr/bin/time -f %e cc -O0 synapse/atoms/synapse_storage.c 
     0.06
@@ -180,28 +184,29 @@ Atom Implementation
 
   * for actual code, see `synapse/atoms/synapse_{compute,memory,storage}.c` 
     -- very small and accessible (IMHO), `rusage` report is about 30% of it,
-    in total about 60 unique lines of code:
+    in total about 60 lines of code in total, for each atom:
     ```
     $ sloccount synapse/atoms/synapse_{compute,memory,storage}.c | grep ansic
     ansic:          170 (100.00%)
-
-    $ cat synapse/atoms/synapse_{compute,memory,storage}.c | sort -u | grep -v print > t.c ; sloccount t.c | grep ansic
-    ansic:           60 (100.00%)
     ```   
 
   * alternative assembler based compute atom can better reproduce CPU
-    utilization -- still not tunable though.  
+    utilization -- we are still working on making CPU consumption 
+    patterns more tunable (eg. in terms of CPU efficiency, branch 
+    misses, etc.).  
 
   * code may grow for better tuning (memory and disk I/O chunksize, CPU 
-    intruction types, etc)
+    instruction types, etc)
 
 
 Future Plans
 ------------
 
-  * complete network atom (can already to basic point-to-point)
+  * complete network atom (currently only covers to point-to-point communication)
+  * add network profiling
   * add MPI atom
   * improve composability, via control files
   * add support for statistic load distributions (simple, on python level)
 
 
+[*] tbi: to be implemented :P
